@@ -380,22 +380,17 @@ def type_with_spare_keys(text: str) -> None:
 
 @tool
 def type_text(text: str) -> str:
-    """Type text into the window that has focus. A line break sends a Return key,
-    so a single-line field submits."""
+    """Type text into the window that has focus. A line break presses Return,
+    so it can send a form."""
+    # xdotool types "\n" as Linefeed, which GTK ignores, and "\r" as Return.
+    text = text.replace("\r\n", "\n").replace("\n", "\r")
     with type_lock:
-        # xdotool types a newline as Linefeed, which GTK ignores, and \r as Return.
-        # Type Return between lines instead.
-        for line_no, line in enumerate(text.replace("\r\n", "\n").split("\n")):
-            if line_no:
-                run("xdotool", "key", "--", "Return")
-            if not line:
-                continue
-            # A session that ends in the middle of a text does not free the spare keys. On a
-            # private screen that is fine, but a shared screen would never get them back.
-            if line.isascii() or SHARED_DISPLAY:
-                type_keys(line)
-            else:
-                type_with_spare_keys(line)
+        # A session that ends in the middle of a text does not free the spare keys. On a
+        # private screen that is fine, but a shared screen would never get them back.
+        if text.isascii() or SHARED_DISPLAY:
+            type_keys(text)
+        else:
+            type_with_spare_keys(text)
     return told()
 
 

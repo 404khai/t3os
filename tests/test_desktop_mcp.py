@@ -113,39 +113,11 @@ class DesktopMcpTests(unittest.TestCase):
 
     def test_a_line_break_types_a_return_key(self):
         server = load_server()
-        server.SHARED_DISPLAY = None
-        calls = []
-        with mock.patch.object(server, "run", lambda *args, **kw: calls.append(args) or b""):
-            server.type_text("first\nsecond\n\nfourth")
-        self.assertEqual(calls, [
-            ("xdotool", "type", "--delay", "12", "--", "first"),
-            ("xdotool", "key", "--", "Return"),
-            ("xdotool", "type", "--delay", "12", "--", "second"),
-            ("xdotool", "key", "--", "Return"),
-            ("xdotool", "key", "--", "Return"),
-            ("xdotool", "type", "--delay", "12", "--", "fourth"),
-        ])
-
-    def test_a_windows_line_break_types_only_one_return_key(self):
-        server = load_server()
-        spare = b"keycode   8 =\nkeycode  38 = a A a A\nkeycode  97 =\n"
-        for shared in (None, ":99"):
-            for text in ("one\r\ntwo", "\u00e9\r\ntwo"):
-                with self.subTest(shared=shared, text=text):
-                    server.SHARED_DISPLAY = shared
-                    calls = []
-
-                    def run(*args: str, timeout: float = 30) -> bytes:
-                        calls.append(args)
-                        return spare if args[1] == "-pke" else b""
-
-                    with mock.patch.object(server, "run", run), mock.patch.object(server, "KEYS_WAIT", 0):
-                        server.type_text(text)
-                    self.assertEqual([c for c in calls if c[0] == "xdotool"], [
-                        ("xdotool", "type", "--delay", "12", "--", text.split("\r\n")[0]),
-                        ("xdotool", "key", "--", "Return"),
-                        ("xdotool", "type", "--delay", "12", "--", "two"),
-                    ])
+        typed = []
+        with mock.patch.object(server, "type_keys", typed.append):
+            server.SHARED_DISPLAY = ":99"
+            server.type_text("one\ntwo\r\n\nfour")
+        self.assertEqual(typed, ["one\rtwo\r\rfour"])  # GTK ignores the Linefeed that xdotool makes of \n
 
     def test_key_reports_a_name_xdotool_ignored_even_when_it_exits_zero(self):
         server = load_server()
