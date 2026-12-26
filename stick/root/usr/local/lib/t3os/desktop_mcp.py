@@ -380,10 +380,12 @@ def type_with_spare_keys(text: str) -> None:
 
 @tool
 def type_text(text: str) -> str:
-    """Type text into the window that has focus."""
+    """Type text into the window that has focus. A line break sends a Return key,
+    so a single-line field submits."""
     with type_lock:
-        # xdotool types a newline as Linefeed, which GTK ignores. Type Return instead.
-        for line_no, line in enumerate(text.split("\n")):
+        # xdotool types a newline as Linefeed, which GTK ignores, and \r as Return.
+        # Type Return between lines instead.
+        for line_no, line in enumerate(text.replace("\r\n", "\n").split("\n")):
             if line_no:
                 run("xdotool", "key", "--", "Return")
             if not line:

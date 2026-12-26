@@ -126,6 +126,27 @@ class DesktopMcpTests(unittest.TestCase):
             ("xdotool", "type", "--delay", "12", "--", "fourth"),
         ])
 
+    def test_a_windows_line_break_types_only_one_return_key(self):
+        server = load_server()
+        spare = b"keycode   8 =\nkeycode  38 = a A a A\nkeycode  97 =\n"
+        for shared in (None, ":99"):
+            for text in ("one\r\ntwo", "\u00e9\r\ntwo"):
+                with self.subTest(shared=shared, text=text):
+                    server.SHARED_DISPLAY = shared
+                    calls = []
+
+                    def run(*args: str, timeout: float = 30) -> bytes:
+                        calls.append(args)
+                        return spare if args[1] == "-pke" else b""
+
+                    with mock.patch.object(server, "run", run), mock.patch.object(server, "KEYS_WAIT", 0):
+                        server.type_text(text)
+                    self.assertEqual([c for c in calls if c[0] == "xdotool"], [
+                        ("xdotool", "type", "--delay", "12", "--", text.split("\r\n")[0]),
+                        ("xdotool", "key", "--", "Return"),
+                        ("xdotool", "type", "--delay", "12", "--", "two"),
+                    ])
+
     def test_key_reports_a_name_xdotool_ignored_even_when_it_exits_zero(self):
         server = load_server()
         server.SHARED_DISPLAY = ":101"
