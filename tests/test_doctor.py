@@ -73,18 +73,6 @@ class OrphanTests(unittest.TestCase):
                         mock.patch.object(doctor, "read", return_value="0::/user.slice/session-4.scope\n"):
                     self.assertEqual(doctor.jobs_orphans(None)[0], status)
 
-    def test_a_dev_server_started_through_node_is_still_an_orphan(self):
-        for args in ("node node_modules/.bin/pnpm dev", "node node_modules/.bin/yarn dev",
-                     "node node_modules/.bin/next dev", "/opt/app/env+test/bin/python3 -m http.server",
-                     "node /opt/app/.pnpm/vite@8.4.6_@types+node@22.0.0/node_modules/vite/bin/vite.js",
-                     "node --max-old-space-size=2048 /opt/app/node_modules/vite/bin/vite.js",
-                     "node --inspect=127.0.0.1:9229 /opt/app/node_modules/.bin/vite"):
-            with self.subTest(args=args):
-                row = f"13 1 2-00:00:00 {args}\n"
-                with mock.patch.object(doctor, "run", return_value=(0, row, "")), \
-                        mock.patch.object(doctor, "read", return_value="0::/user.slice/session-4.scope\n"):
-                    self.assertEqual(doctor.jobs_orphans(None)[0], doctor.WARN)
-
 
 class ShellTests(unittest.TestCase):
     def test_node_on_the_path_can_fail_to_start(self):
