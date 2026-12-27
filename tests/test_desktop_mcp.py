@@ -270,7 +270,7 @@ class DesktopMcpTests(unittest.TestCase):
             os.chdir(project)
             project.rmdir()
             project.mkdir()
-            with mock.patch.object(server.subprocess, "Popen") as start:
+            with mock.patch.object(subprocess, "Popen") as start:
                 server.launch("pnpm dev:desktop")
             cwd = Path(start.call_args.kwargs["cwd"])
             self.assertTrue(cwd.samefile(project))
