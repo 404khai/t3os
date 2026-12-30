@@ -1,0 +1,3 @@
+# A USB Wi-Fi card plugged in after boot gets the stick's networks without a
+# restart. t3os-wifi writes the file only when the card or the networks changed.
+ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", TAG+="systemd", ENV{SYSTEMD_WANTS}+="t3os-wifi.service"

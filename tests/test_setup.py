@@ -287,6 +287,13 @@ systemctl() { [ "$1" = -q ] || echo "$*"; }
                 self.assertEqual(soft, ["0", "0", "1"])
 
 
+    def test_a_wifi_card_that_appears_after_boot_gets_the_stick_networks(self):
+        rule = (STICK / "root/etc/udev/rules.d/90-t3os-wifi.rules").read_text()
+        for part in ('ACTION=="add"', 'SUBSYSTEM=="net"', 'KERNEL=="wl*"', 'TAG+="systemd"',
+                     'ENV{SYSTEMD_WANTS}+="t3os-wifi.service"'):
+            self.assertIn(part, rule)
+
+
 class HardwareWatchdogTests(unittest.TestCase):
     def test_a_watchdog_that_restarts_the_pc_is_not_loaded_again(self):
         unit = (STICK / "root/etc/systemd/system/hw-watchdog-load.service").read_text()
