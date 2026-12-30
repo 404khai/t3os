@@ -1346,7 +1346,7 @@ def probe() -> dict:
 
 
 def probe_command(target: str) -> List[str]:
-    remote = "python3 - --probe"
+    remote = "cd /; python3 - --probe"
     if target != "local":
         return ["ssh", "-T", "-o", "BatchMode=yes", "-o", f"ConnectTimeout={SSH_TIMEOUT}",
                 "-o", "LogLevel=ERROR", target, remote]
@@ -1361,7 +1361,7 @@ def probe_command(target: str) -> List[str]:
     return ["/usr/bin/env", "-i", f"HOME={user.pw_dir}", f"USER={user.pw_name}",
             f"LOGNAME={user.pw_name}", f"SHELL={user.pw_shell}", f"XDG_RUNTIME_DIR=/run/user/{user.pw_uid}",
             "SSH_CLIENT=127.0.0.1 0 22",
-            f"PATH={path}", user.pw_shell, "-c", "cd /; " + remote]
+            f"PATH={path}", user.pw_shell, "-c", remote]
 
 
 def check_host(target: str, source: str) -> dict:
