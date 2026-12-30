@@ -479,19 +479,9 @@ wait $two
         rest = "ssh sam@incomplete-box (no Tailscale key on the stick: local network only)"
         for status, title in (
                 (f"ready: {rest}", "42m  READY "),
+                ("ready: ssh sam@box (Tailscale not joined: invalid key)", "43m  READY, BUT SOMETHING IS MISSING "),
                 (f"incomplete, desktop failed (see /var/lib/t3os/desktop.log): {rest}", "43m  READY, BUT SOMETHING IS MISSING "),
                 (f"dev tools incomplete (see /var/lib/t3os/tools.log): {rest}", "43m  READY, BUT SOMETHING IS MISSING ")):
-            with self.subTest(status=status), tempfile.TemporaryDirectory() as tmp:
-                subprocess.run(["bash", "-c", console, "console", status], cwd=tmp, check=True)
-                self.assertIn(title, Path(tmp, "issue").read_text())
-
-    def test_a_failed_tailscale_join_shows_the_yellow_warning(self):
-        console = (STICK / "root/usr/local/lib/t3os/console").read_text() \
-            .replace("/etc/issue", "issue").replace("/usr/local/lib/t3os/release", "echo test")
-        rest = "ssh sam@box"
-        for status, title in (
-                (f"ready: {rest} (Tailscale not joined: invalid key)", "43m  READY, BUT SOMETHING IS MISSING "),
-                (f"ready: {rest} (no Tailscale key on the stick: local network only)", "42m  READY ")):
             with self.subTest(status=status), tempfile.TemporaryDirectory() as tmp:
                 subprocess.run(["bash", "-c", console, "console", status], cwd=tmp, check=True)
                 self.assertIn(title, Path(tmp, "issue").read_text())
