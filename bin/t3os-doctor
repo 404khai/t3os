@@ -1104,14 +1104,14 @@ def jobs_orphans(box: Box) -> Result:
 def jobs_oom(box: Box) -> Result:
     # `-k` implies the current boot. Keep evidence from before a reboot, too.
     journal = ["journalctl", "-q", "-o", "cat", "--since", "-30d", "_TRANSPORT=kernel"]
-    rc, kernel, err = run(journal + ["--grep", "out of memory: killed|blocked for more than"], timeout=20)
+    rc, kernel, err = run(journal + ["--grep", "out of memory: killed|blocked( in I/O wait)? for more than"], timeout=20)
     if rc == 1 and err:
         # Some builds of journalctl lack PCRE2.
         rc, kernel, err = run(journal, timeout=20)
     oomd_rc, oomd, _ = run(["journalctl", "-q", "-o", "cat", "-u", "systemd-oomd", "--since", "-30d"], timeout=20)
     kills = kernel.lower().count("out of memory: killed") + sum("Killed" in l for l in oomd.splitlines())
     issues = [f"{kills} OOM kills in 30 days"] if kills else []
-    stalls = re.findall(r"INFO: task (.+?):\d+ blocked for more than (\d+) seconds", kernel)
+    stalls = re.findall(r"INFO: task (.+?):\d+ blocked(?: in I/O wait)? for more than (\d+) seconds", kernel)
     if stalls:
         name, seconds = max(stalls, key=lambda match: int(match[1]))
         issues.append(f"{name} blocked for over {seconds}s. Check the kernel journal and storage jobs")

@@ -169,6 +169,15 @@ class OomTests(unittest.TestCase):
             run.side_effect = [(1, "", ""), (0, "", "")]
             self.assertEqual(doctor.jobs_oom(None), (doctor.OK, "no OOM kills in 30 days"))
 
+    def test_a_task_blocked_in_io_wait_is_reported(self):
+        kernel = "INFO: task jbd2/dm-0-8:512 blocked in I/O wait for more than 122 seconds.\n"
+        def run(cmd, **kwargs):
+            return (0, kernel, "") if "_TRANSPORT=kernel" in cmd else (0, "", "")
+        with mock.patch.object(doctor, "run", side_effect=run):
+            status, detail = doctor.jobs_oom(None)
+        self.assertEqual(status, doctor.WARN)
+        self.assertIn("jbd2/dm-0-8 blocked for over 122s", detail)
+
 
 class WatchdogTests(unittest.TestCase):
     def test_a_watchdog_that_systemd_wants_but_does_not_have_is_not_ok(self):
