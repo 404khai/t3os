@@ -196,6 +196,27 @@ class LayerTests(unittest.TestCase):
         self.assertEqual(self.build("fetch", T3OS_CONFIG=str(self.tmp / "build.env")).returncode, 0)
         self.assertEqual(self.urls(), [])
 
+    def test_the_environment_overrides_the_other_setting_of_a_pair_in_the_file(self):
+        config, password, key = self.tmp / "build.env", self.tmp / "password", self.tmp / "tailscale"
+        password.write_text("password-from-file\n")
+        key.write_text("tskey-auth-FILE\n")
+        cases = [
+            ("T3OS_HOSTNAME=box-1", {"T3OS_HOSTNAME_PREFIX": "lab"}, "settings",
+             ("T3OS_HOSTNAME=\n", "T3OS_HOSTNAME_PREFIX=lab\n")),
+            (f"TS_AUTHKEY_FILE={key}", {"TS_AUTHKEY": "tskey-auth-ENV"}, "tailscale-authkey",
+             ("tskey-auth-ENV",)),
+            (f"WIFI_SSID=Lab\nWIFI_PASS_FILE={password}", {"WIFI_PASS": "password-from-env"}, "wifi.yaml",
+             ("password-from-env",)),
+        ]
+        for text, env, output, expected in cases:
+            with self.subTest(env=env):
+                config.write_text(text + "\n")
+                result = self.build(T3OS_LAYER=str(self.tmp / "id.pub"), T3OS_CONFIG=str(config), **env)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                body = (self.cache / f"stage/t3os/{output}").read_text()
+                for line in expected:
+                    self.assertIn(line, body)
+
     def test_bad_input_stops_the_build(self):
         for path in ("/missing", str(self.tmp)):
             self.assertIn(f"there is no file {path}", self.build(T3OS_LAYER=path).stderr)

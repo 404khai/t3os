@@ -161,6 +161,10 @@ allowed = {
     "TS_TAGS", "T3OS_HOME", "EXTRA_CMDLINE", "T3OS_INSTALL_PING", "DO_NOT_TRACK", "T3OS_LAYER",
 }
 sys.stdout.reconfigure(encoding="utf-8")
+overridden = set(os.environ)
+for pair in (("T3OS_HOSTNAME", "T3OS_HOSTNAME_PREFIX"), ("TS_AUTHKEY", "TS_AUTHKEY_FILE"), ("WIFI_PASS", "WIFI_PASS_FILE")):
+    if overridden & set(pair):
+        overridden.update(pair)
 with open(sys.argv[1]) as f:
     for line_no, line in enumerate(f, 1):
         try:
@@ -172,7 +176,7 @@ with open(sys.argv[1]) as f:
         key, sep, value = parts[0].partition("=")
         if len(parts) != 1 or not sep or key not in allowed or "\0" in value or "\n" in value:
             sys.exit(f"build: expected a supported KEY=value on config line {line_no}")
-        if key in os.environ:
+        if key in overridden:
             continue
         if value and (key.endswith("_FILE") or key == "T3OS_HOME" or key == "T3OS_LAYER" and value != "none"):
             if value.startswith(("~/", "$HOME/", "${HOME}/")):
