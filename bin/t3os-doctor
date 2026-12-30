@@ -1104,7 +1104,8 @@ def jobs_orphans(box: Box) -> Result:
 def jobs_oom(box: Box) -> Result:
     # `-k` implies the current boot. Keep evidence from before a reboot, too.
     journal = ["journalctl", "-q", "-o", "cat", "--since", "-30d", "_TRANSPORT=kernel"]
-    rc, kernel, err = run(journal + ["--grep", "out of memory: killed|blocked( in I/O wait)? for more than"], timeout=20)
+    # All in lower case, because one capital letter makes --grep case-sensitive.
+    rc, kernel, err = run(journal + ["--grep", "out of memory: killed|blocked( in i/o wait)? for more than"], timeout=20)
     if rc == 1 and err:
         # Some builds of journalctl lack PCRE2.
         rc, kernel, err = run(journal, timeout=20)
