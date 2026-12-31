@@ -339,6 +339,8 @@ if [[ -n ${WIFI_SSID:-} ]]; then
     >"$stage/t3os/wifi.yaml" <<'PY'
 import json, sys
 ssid, password = sys.argv[1], open(3).read().rstrip("\n")
+if '"' in ssid or '"' in password:
+    sys.exit("build: a Wi-Fi name or password cannot contain a double quote")
 names = dict.fromkeys([ssid, ssid.replace("'", "’"), ssid.replace("’", "'")])
 # A name has at most 32 bytes, and ’ takes three. One name that is too long would
 # make the PC refuse all of its Wi-Fi settings.

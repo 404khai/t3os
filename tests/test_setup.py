@@ -379,6 +379,20 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(names("Grandma and Grandpa's House 2.4G"), ["Grandma and Grandpa's House 2.4G"])
         self.assertEqual(names("x" * 33), [])
 
+    def test_wifi_credentials_with_a_double_quote_stop_the_build(self):
+        code = (STICK / "build.sh").read_text().split("wifi.yaml\" <<'PY'\n")[1].split("\nPY\n")[0]
+
+        def build(ssid, password):
+            return subprocess.run(["bash", "-c", 'python3 -c "$0" "$1" 3<<<"$2"', code, ssid, password],
+                                  text=True, capture_output=True)
+
+        for ssid, password in (("Home Network", 'a"b#cdefgh'), ("Home Network", 'longpassw"rd#1'),
+                               ('C"3#PO', "goodpass1")):
+            with self.subTest(ssid=ssid, password=password):
+                result = build(ssid, password)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("double quote", result.stderr)
+
 
 class SecretTests(unittest.TestCase):
     def test_a_mistyped_account_email_is_not_saved(self):
