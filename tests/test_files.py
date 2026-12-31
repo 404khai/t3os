@@ -111,6 +111,11 @@ class FileTests(unittest.TestCase):
                                 ROOT / "etc/tmpfiles.d/t3os-spaces.conf"], check=True)
                 self.assertEqual(folder.exists(), stays)
 
+    def test_main_screen_terminals_survive_a_window_manager_restart(self):
+        """The t3os menu starts terminals as children of Openbox, in t3os-wm's cgroup."""
+        unit = (ROOT / "etc/systemd/user/t3os-wm.service").read_text()
+        self.assertRegex(unit, r"(?m)^KillMode=process$")
+
     @unittest.skipUnless(shutil.which("systemd-tmpfiles"), "needs systemd")
     def test_ssh_from_ghostty_and_kitty_finds_the_terminal(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -13,6 +13,9 @@ ExecStartPre=/bin/sh -c 'for i in $(seq 1 200); do [ -S /tmp/.X11-unix/X99 ] && 
 ExecStart=/usr/bin/openbox --config-file /etc/xdg/t3os/openbox-rc.xml
 Restart=on-failure
 RestartSec=10
+# The t3os menu starts terminals as children of Openbox. With the default
+# KillMode=control-group, a restart or crash of Openbox ends them and their jobs.
+KillMode=process
 
 [Install]
 WantedBy=default.target
